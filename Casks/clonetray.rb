@@ -4,7 +4,7 @@ cask "clonetray" do
 
   url "https://github.com/sam-ayo/clonetray/releases/download/v#{version}/CloneTray-#{version}.dmg"
   name "CloneTray"
-  desc "Menu bar app that clones Git repos and opens them in your IDE"
+  desc "Menu bar app that clones Git repos and opens them in your ADE"
   homepage "https://github.com/sam-ayo/clonetray"
 
   depends_on macos: ">= :ventura"

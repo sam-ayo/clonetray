@@ -75,9 +75,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func settingsItem() -> NSMenuItem {
         let settingsMenu = NSMenu()
 
-        let ideItem = NSMenuItem(title: "Default IDE", action: nil, keyEquivalent: "")
-        ideItem.submenu = ideMenu()
-        settingsMenu.addItem(ideItem)
+        let adeItem = NSMenuItem(title: "Default ADE", action: nil, keyEquivalent: "")
+        adeItem.submenu = adeMenu()
+        settingsMenu.addItem(adeItem)
 
         let browserItem = NSMenuItem(title: "Default Browser", action: nil, keyEquivalent: "")
         browserItem.submenu = browserMenu()
@@ -97,21 +97,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return item
     }
 
-    private func ideMenu() -> NSMenu {
+    private func adeMenu() -> NSMenu {
         let menu = NSMenu()
-        var names = IDEs.presets
-        if !names.contains(settings.ideAppName) {
-            names.append(settings.ideAppName)
+        var names = ADEs.presets
+        if !names.contains(settings.adeAppName) {
+            names.append(settings.adeAppName)
         }
         for name in names {
-            let item = NSMenuItem(title: name, action: #selector(selectIDE(_:)), keyEquivalent: "")
+            let item = NSMenuItem(title: name, action: #selector(selectADE(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = name
-            item.state = name == settings.ideAppName ? .on : .off
+            item.state = name == settings.adeAppName ? .on : .off
             menu.addItem(item)
         }
         menu.addItem(.separator())
-        let custom = NSMenuItem(title: "Custom…", action: #selector(setCustomIDE), keyEquivalent: "")
+        let custom = NSMenuItem(title: "Custom…", action: #selector(setCustomADE), keyEquivalent: "")
         custom.target = self
         menu.addItem(custom)
         return menu
@@ -143,10 +143,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - Actions
 
-    @objc private func selectIDE(_ sender: NSMenuItem) {
+    @objc private func selectADE(_ sender: NSMenuItem) {
         guard let name = sender.representedObject as? String else { return }
-        settings.ideAppName = name
-        Log.info("Default IDE set to \(name)")
+        settings.adeAppName = name
+        Log.info("Default ADE set to \(name)")
     }
 
     @objc private func selectBrowser(_ sender: NSMenuItem) {
@@ -155,15 +155,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Log.info("Default browser set to \(name ?? "Auto-detect")")
     }
 
-    @objc private func setCustomIDE() {
+    @objc private func setCustomADE() {
         guard let name = promptForText(
-            title: "Set Default IDE",
+            title: "Set Default ADE",
             message: "Enter the application name as it appears in /Applications:",
-            prefill: settings.ideAppName,
+            prefill: settings.adeAppName,
             okTitle: "Save"
         ) else { return }
-        settings.ideAppName = name
-        Log.info("Default IDE set to \(name)")
+        settings.adeAppName = name
+        Log.info("Default ADE set to \(name)")
     }
 
     @objc private func chooseCloneLocation() {
@@ -204,7 +204,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         ) else { return }
 
         let destination = RepoURL.destination(for: repoURL, in: settings.cloneBaseDirectory)
-        let ideAppName = settings.ideAppName
+        let adeAppName = settings.adeAppName
         isCloning = true
 
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -213,9 +213,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 DispatchQueue.main.async {
                     self?.isCloning = false
                     self?.notify(title: "Clone Success", body: destination.path)
-                    IDELauncher.open(directory: destination, appName: ideAppName) { error in
+                    ADELauncher.open(directory: destination, appName: adeAppName) { error in
                         if let error {
-                            self?.presentError("Could not open \(ideAppName).", detail: error.localizedDescription)
+                            self?.presentError("Could not open \(adeAppName).", detail: error.localizedDescription)
                         }
                     }
                 }

@@ -63,22 +63,62 @@ enum URLDetector {
     }
 }
 
-enum IDELauncher {
-    /// Opens `directory` in the configured editor, resolving the app by name.
+enum ADELauncher {
+    /// Opens `directory` in the configured ADE, resolving the app by name.
     static func open(directory: URL, appName: String, completion: @escaping (Error?) -> Void) {
         guard let appURL = applicationURL(named: appName) else {
-            completion(NSError(
-                domain: "CloneTray",
-                code: 1,
-                userInfo: [NSLocalizedDescriptionKey: "Could not find an application named “\(appName)”."]
-            ))
+            completion(failure("Could not find an application named “\(appName)”."))
             return
         }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = true
-        NSWorkspace.shared.open([directory], withApplicationAt: appURL, configuration: configuration) { _, error in
-            completion(error)
+
+        let bareName = appName.hasSuffix(".app") ? String(appName.dropLast(4)) : appName
+        guard let cli = ADEs.bundledCLIs[bareName] else {
+            NSWorkspace.shared.open([directory], withApplicationAt: appURL, configuration: configuration) { _, error in
+                completion(error)
+            }
+            return
         }
+
+        // The CLI waits on the ADE's runtime, so keep it off the main thread.
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let executable = appURL.appending(path: cli.relativePath)
+                for arguments in cli.commands(directory) {
+                    try run(executable, arguments: arguments)
+                }
+            } catch {
+                DispatchQueue.main.async { completion(error) }
+                return
+            }
+            NSWorkspace.shared.openApplication(at: appURL, configuration: configuration) { _, error in
+                completion(error)
+            }
+        }
+    }
+
+    private static func run(_ executable: URL, arguments: [String]) throws {
+        let process = Process()
+        process.executableURL = executable
+        process.arguments = arguments
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        try process.run()
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+
+        let output = (String(data: data, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let command = ([executable.lastPathComponent] + arguments).joined(separator: " ")
+        Log.info("\(command)\n\(output)")
+        guard process.terminationStatus == 0 else {
+            throw failure(output.isEmpty ? "\(command) failed (exit code \(process.terminationStatus))." : output)
+        }
+    }
+
+    private static func failure(_ message: String) -> NSError {
+        NSError(domain: "CloneTray", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
     }
 
     private static func applicationURL(named appName: String) -> URL? {

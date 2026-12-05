@@ -91,17 +91,32 @@ enum Browsers {
     }
 }
 
-enum IDEs {
+/// Agentic development environments a clone can be handed to.
+enum ADEs {
+    static let defaultName = "Orca"
+
     static let presets = [
-        "Cursor",
-        "Visual Studio Code",
-        "Zed",
-        "Zed Preview",
-        "Zed Nightly",
-        "Sublime Text",
-        "Xcode",
-        "PyCharm",
-        "IntelliJ IDEA",
-        "WebStorm",
+        "Orca",
+        "Conductor",
+        "Warp",
+        "Claude",
+        "Codex",
     ]
+
+    /// ADEs that don't accept a folder through Launch Services, and instead register
+    /// a project through a CLI shipped inside their app bundle.
+    static let bundledCLIs: [String: BundledCLI] = [
+        "Orca": BundledCLI(
+            relativePath: "Contents/Resources/bin/orca",
+            commands: { directory in
+                [["open"], ["repo", "add", "--path", directory.path]]
+            }
+        ),
+    ]
+
+    struct BundledCLI {
+        let relativePath: String
+        /// Argument lists to run in order to open `directory` as a project.
+        let commands: (URL) -> [[String]]
+    }
 }

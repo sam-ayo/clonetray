@@ -7,7 +7,8 @@ final class Settings {
 
     private enum Key {
         static let cloneBaseDir = "cloneBaseDir"
-        static let ideAppName = "ideAppName"
+        // A new key, so an IDE chosen in an older version is not carried over.
+        static let adeAppName = "adeAppName"
         static let defaultBrowser = "defaultBrowser"
         static let didMigrateLegacyConfig = "didMigrateLegacyConfig"
     }
@@ -29,9 +30,9 @@ final class Settings {
         set { defaults.set(newValue.path, forKey: Key.cloneBaseDir) }
     }
 
-    var ideAppName: String {
-        get { defaults.string(forKey: Key.ideAppName) ?? "Cursor" }
-        set { defaults.set(newValue, forKey: Key.ideAppName) }
+    var adeAppName: String {
+        get { defaults.string(forKey: Key.adeAppName) ?? ADEs.defaultName }
+        set { defaults.set(newValue, forKey: Key.adeAppName) }
     }
 
     /// `nil` means auto-detect the frontmost browser.
@@ -72,8 +73,6 @@ final class Settings {
             switch key {
             case "default_clone_base_dir":
                 cloneBaseDirectory = URL(fileURLWithPath: (value as NSString).expandingTildeInPath)
-            case "ide_app_name":
-                ideAppName = value
             case "default_browser":
                 defaultBrowser = value
             default:
